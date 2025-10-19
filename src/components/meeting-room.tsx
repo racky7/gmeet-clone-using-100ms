@@ -37,6 +37,7 @@ export default function MeetingRoom({ roomCode }: { roomCode: string }) {
   const handleLeave = async () => {
     try {
       await hmsActions.leave()
+      window.location.reload()
     } catch (error) {
       console.error('Leave failed:', error)
     }
@@ -62,22 +63,44 @@ export default function MeetingRoom({ roomCode }: { roomCode: string }) {
       </div>
 
       {/* Video Grid */}
-      <div className="flex-1 overflow-hidden p-4">
-        <div
-          className={`grid h-full gap-4 ${
-            peers.length === 1
-              ? 'grid-cols-1'
-              : peers.length === 2
-                ? 'grid-cols-2 grid-rows-1'
-                : peers.length <= 4
-                  ? 'grid-cols-2 grid-rows-2'
-                  : 'grid-cols-3'
-          }`}
-        >
-          {peers.map((peer) => (
-            <VideoTile key={peer.id} peer={peer} isLocal={peer.id === localPeer?.id} />
-          ))}
-        </div>
+      <div className="relative flex-1 overflow-hidden p-4">
+        {peers.length === 1 ? (
+          // Single participant - show full screen
+          <div className="h-full w-full">
+            {peers.map((peer) => (
+              <VideoTile key={peer.id} peer={peer} isLocal={peer.id === localPeer?.id} />
+            ))}
+          </div>
+        ) : (
+          // Multiple participants - show remote peers in grid and local peer in PiP
+          <>
+            {/* Remote peers grid */}
+            <div
+              className={`grid h-full gap-4 ${
+                peers.length === 2
+                  ? 'grid-cols-1'
+                  : peers.length === 3
+                    ? 'grid-cols-2 grid-rows-1'
+                    : peers.length <= 4
+                      ? 'grid-cols-2 grid-rows-2'
+                      : 'grid-cols-3'
+              }`}
+            >
+              {peers
+                .filter((peer) => peer.id !== localPeer?.id)
+                .map((peer) => (
+                  <VideoTile key={peer.id} peer={peer} isLocal={false} isPiP={false} />
+                ))}
+            </div>
+
+            {/* Local peer - Picture in Picture */}
+            {localPeer && (
+              <div className="absolute bottom-20 right-8 z-10 h-48 w-64 overflow-hidden rounded-lg border-2 border-white shadow-2xl">
+                <VideoTile peer={localPeer} isLocal={true} isPiP={true} />
+              </div>
+            )}
+          </>
+        )}
       </div>
 
       {/* Controls Bar */}

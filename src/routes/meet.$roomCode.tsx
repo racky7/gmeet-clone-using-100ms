@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
-import { useHMSActions, useHMSStore, selectIsInPreview, selectIsConnectedToRoom } from '@100mslive/react-sdk'
+import { useHMSActions, useHMSStore, selectIsInPreview } from '@100mslive/react-sdk'
 import { Button } from '@/components/ui/button'
 import MeetingRoom from '@/components/meeting-room'
 import PreJoinScreen from '@/components/pre-join-screen'
@@ -12,35 +12,38 @@ export const Route = createFileRoute('/meet/$roomCode')({
 function MeetPage() {
   const { roomCode } = Route.useParams()
   const [isInvalidRoom, setIsInvalidRoom] = useState(false)
-  const isConnected = useHMSStore(selectIsConnectedToRoom)
+  const [hasJoined, setHasJoined] = useState(false)
   const isInPreview = useHMSStore(selectIsInPreview)
   const hmsActions = useHMSActions()
 
-  useEffect(() => {
-    const initPreview = async () => {
-      try {
-        const authToken = await hmsActions.getAuthTokenByRoomCode({
-          roomCode,
-        })
+  useEffect(
+    function initializeMeetPreview() {
+      const initPreview = async () => {
+        try {
+          const authToken = await hmsActions.getAuthTokenByRoomCode({
+            roomCode,
+          })
 
-        await hmsActions.preview({
-          authToken,
-          settings: {
-            isAudioMuted: false,
-            isVideoMuted: false,
-          },
-          rememberDeviceSelection: true,
-        })
-      } catch (error) {
-        setIsInvalidRoom(true)
-        console.error('Preview failed:', error)
+          await hmsActions.preview({
+            authToken,
+            settings: {
+              isAudioMuted: false,
+              isVideoMuted: false,
+            },
+            rememberDeviceSelection: true,
+          })
+        } catch (error) {
+          setIsInvalidRoom(true)
+          console.error('Preview failed:', error)
+        }
       }
-    }
 
-    if (!isInPreview && !isConnected) {
-      initPreview()
-    }
-  }, [roomCode, hmsActions, isInPreview, isConnected])
+      if (!isInPreview && !hasJoined) {
+        initPreview()
+      }
+    },
+    [roomCode, hmsActions, isInPreview, hasJoined],
+  )
 
   const handleJoin = async () => {
     const authToken = await hmsActions.getAuthTokenByRoomCode({
@@ -52,6 +55,7 @@ function MeetPage() {
         userName: 'Guest',
         authToken,
       })
+      setHasJoined(true)
     } catch (error) {
       console.error('Join failed:', error)
     }
@@ -66,5 +70,5 @@ function MeetPage() {
     )
   }
 
-  return isConnected ? <MeetingRoom roomCode={roomCode} /> : <PreJoinScreen onJoin={handleJoin} />
+  return hasJoined ? <MeetingRoom roomCode={roomCode} /> : <PreJoinScreen onJoin={handleJoin} />
 }

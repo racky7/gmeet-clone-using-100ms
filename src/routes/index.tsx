@@ -21,14 +21,12 @@ function MainPage() {
   return (
     <div className="flex min-h-screen items-center justify-center">
       <div className="flex flex-col items-center gap-8 px-4">
-        <h1 className="text-4xl font-bold text-center">
-          Video calls and meetings for everyone
-        </h1>
+        <h1 className="text-center text-4xl font-bold">Video calls and meetings for everyone</h1>
 
         <form onSubmit={handleSubmit} className="flex w-full max-w-md gap-2">
           <Input
             type="text"
-            placeholder="Enter your room code"
+            placeholder="Enter your 100ms room code"
             value={roomCode}
             onChange={(e) => setRoomCode(e.target.value)}
             className="flex-1"
